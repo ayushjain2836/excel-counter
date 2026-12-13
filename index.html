@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TA verification · One by One · Status</title>
+    <!-- SheetJS for reading and writing real Excel files -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f2f5f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 1100px;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        /* ----- LOGIN PAGE ----- */
+        .page {
+            display: none;
+            padding: 32px 36px;
+        }
+        .page.active {
+            display: block;
+        }
+        .login-box {
+            max-width: 440px;
+            margin: 40px auto;
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 32px 36px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.05);
+            border: 1px solid #eef2f6;
+        }
+        .login-box h1 {
+            font-size: 26px;
+            font-weight: 600;
+            color: #0b1c33;
+            margin: 0 0 8px 0;
+            letter-spacing: -0.3px;
+        }
+        .login-box .sub {
+            color: #5e6f8b;
+            font-size: 15px;
+            margin-bottom: 28px;
+            border-bottom: 1px solid #e9eef3;
+            padding-bottom: 18px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #2c3e5a;
+            margin-bottom: 6px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid #d9e1ec;
+            border-radius: 14px;
+            font-size: 15px;
+            transition: 0.15s;
+            background: #fbfdff;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59,130,246,0.08);
+        }
+        .login-btn {
+            width: 100%;
+            background: #0b2b4f;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 12px;
+            box-shadow: 0 10px 18px -8px rgba(11,43,79,0.3);
+        }
+        .login-btn:hover {
+            background: #123a66;
+            transform: translateY(-1px);
+        }
+        .error-msg {
+            color: #c0392b;
+            background: #fee9e7;
+            padding: 10px 16px;
+            border-radius: 40px;
+            font-size: 14px;
+            margin-top: 18px;
+            display: none;
+            text-align: center;
+        }
+        .error-msg.show {
+            display: block;
+        }
+
+        /* ----- MAIN PAGE ----- */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+            background: #f9fcff;
+            padding: 14px 20px;
+            border-radius: 40px;
+            border: 1px solid #e2eaf3;
+        }
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: #0b2b4f;
+            color: white;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 40px;
+            letter-spacing: 0.2px;
+        }
+        .btn {
+            background: white;
+            border: 1.5px solid #cddae9;
+            padding: 10px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #1f3a5f;
+        }
+        .btn-primary {
+            background: #0b2b4f;
+            border-color: #0b2b4f;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #123a66;
+        }
+        .btn:hover {
+            background: #f2f8ff;
+            border-color: #a6bcd6;
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        .status-msg {
+            font-size: 14px;
+            color: #2e5b3e;
+            background: #e3f5e9;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: 500;
+            margin-bottom: 18px;
+            display: none;
+        }
+
+        /* ----- SINGLE RECORD CARD ----- */
+        .record-card {
+            background: #ffffff;
+            border: 1px solid #e2eaf3;
+            border-radius: 28px;
+            padding: 28px 32px;
+            box-shadow: 0 10px 30px -12px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+        }
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #f0f5fb;
+        }
+        .record-sno {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0b2b4f;
+        }
+        .record-sno span {
+            font-size: 14px;
+            font-weight: 500;
+            color: #6b7f98;
+            margin-left: 8px;
+        }
+        .record-status {
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .record-status.verified {
+            background: #e3f5e9;
+            color: #0a7e4a;
+        }
+        .record-status.pending {
+            background: #fff3cf;
+            color: #8a6d00;
+        }
+        .record-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 28px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field.full {
+            grid-column: 1 / -1;
+        }
+        .field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6b7f98;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .field .value {
+            font-size: 16px;
+            color: #1d2b3f;
+            font-weight: 500;
+            padding: 10px 14px;
+            background: #f8fbfe;
+            border-radius: 12px;
+            border: 1px solid #eef3f9;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+        .field .value[contenteditable="true"] {
+            background: #fffcf0;
+            border: 1.5px dashed #d4b96a;
+        }
+        .field .value[contenteditable="true"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(59,130,246,0.08);
+        }
+        .amount-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px 28px;
+        }
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1.5px solid #eef3f9;
+            flex-wrap: wrap;
+        }
+        .status-row label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #2c3e5a;
+        }
+        .status-select {
+            padding: 10px 20px;
+            border-radius: 40px;
+            border: 1.5px solid #cddae9;
+            font-size: 15px;
+            font-weight: 500;
+            background: white;
+            cursor: pointer;
+            color: #1d2b3f;
+        }
+        .status-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        /* ----- NAVIGATION BUTTONS ----- */
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .nav-btn {
+            padding: 14px 32px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-btn:disabled {
+            opacity: 0.35;
+            pointer-events: none;
+        }
+        .btn-prev {
+            background: #eef4ff;
+            color: #1f3a5f;
+            border: 1.5px solid #cddae9;
+        }
+        .btn-prev:hover {
+            background: #e2edff;
+        }
+        .btn-next {
+            background: #eef4ff;
+            color: #1f3a5f;
+            border: 1.5px solid #cddae9;
+        }
+        .btn-next:hover {
+            background: #e2edff;
+        }
+        .btn-confirm {
+            background: #0a7e4a;
+            color: white;
+            box-shadow: 0 10px 18px -8px rgba(10,126,74,0.4);
+        }
+        .btn-confirm:hover {
+            background: #08683c;
+        }
+        .btn-confirm.confirmed {
+            background: #b0c4b8;
+            color: #4a6b57;
+            box-shadow: none;
+            pointer-events: none;
+        }
+        .btn-reset {
+            background: #fff3cf;
+            color: #8a6d00;
+            border: 1.5px solid #e8d48b;
+        }
+        .btn-reset:hover {
+            background: #fceec2;
+        }
+
+        /* progress bar */
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .progress-bar-bg {
+            flex: 1;
+            height: 10px;
+            background: #e6eef7;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: #0a7e4a;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        .progress-text {
+            font-size: 13px;
+            font-weight: 600;
+            color: #2c3e5a;
+            white-space: nowrap;
+        }
+
+        .file-input-label {
+            background: #eef4ff;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 13px;
+            border: 1px solid #cbdae9;
+            cursor: pointer;
+            color: #1f3a5f;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .file-input-label:hover {
+            background: #e2edff;
+        }
+        #excelFileInput {
+            display: none;
+        }
+
+        @media (max-width: 700px) {
+            .record-fields {
+                grid-template-columns: 1fr;
+            }
+            .amount-row {
+                grid-template-columns: 1fr;
+            }
+            .nav-btn {
+                padding: 12px 22px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+
+    <!-- ========== PAGE 1 : LOGIN ========== -->
+    <div id="loginPage" class="page active">
+        <div class="login-box">
+            <h1>🔐 Sign in</h1>
+            <div class="sub">Use any ID & password from the list below</div>
+            <div class="form-group">
+                <label>User ID</label>
+                <input type="text" id="loginId" placeholder="e.g. admin" value="admin">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPassword" placeholder="••••••" value="admin123">
+            </div>
+            <button class="login-btn" id="loginBtn">Verify & continue →</button>
+            <div id="loginError" class="error-msg">⛔ Invalid ID or password</div>
+            <div style="margin-top: 24px; font-size: 13px; color: #68809b; text-align: center; border-top: 1px solid #e2eaf3; padding-top: 18px;">
+                Demo: <b>admin / admin123</b> &nbsp;|&nbsp; <b>ta / ta2024</b>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== PAGE 2 : ONE-BY-ONE CHECKER ========== -->
+    <div id="mainPage" class="page">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <span class="badge" id="recordBadge">📋 No file loaded</span>
+                <label for="excelFileInput" class="file-input-label">📂 Load Excel</label>
+                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv">
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-primary" id="saveAllBtn">💾 Download updated Excel</button>
+                <button class="btn" id="logoutBtn">↩ Logout</button>
+            </div>
+        </div>
+
+        <!-- Status message -->
+        <div id="statusMessage" class="status-msg"></div>
+
+        <!-- Progress bar -->
+        <div class="progress-container" id="progressContainer" style="display: none;">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBarFill"></div>
+            </div>
+            <span class="progress-text" id="progressText">0 / 0 confirmed</span>
+        </div>
+
+        <!-- Record card -->
+        <div id="recordCard" class="record-card" style="display: none;">
+            <div class="record-header">
+                <div class="record-sno">
+                    <span id="recordSno">#1</span>
+                    <span id="recordCode">A001</span>
+                </div>
+                <div>
+                    <span id="recordStatusBadge" class="record-status pending">⬜ Pending</span>
+                </div>
+            </div>
+
+            <div class="record-fields">
+                <div class="field full">
+                    <label>Name</label>
+                    <div class="value" id="fieldName" contenteditable="true" data-field="name">—</div>
+                </div>
+                <div class="field">
+                    <label>FI</label>
+                    <div class="value" id="fieldFI" contenteditable="true" data-field="fi">—</div>
+                </div>
+                <div class="field">
+                    <label>Firm</label>
+                    <div class="value" id="fieldFirm" contenteditable="true" data-field="firm">—</div>
+                </div>
+                <div class="field full">
+                    <label>Address (ADD)</label>
+                    <div class="value" id="fieldAdd" contenteditable="true" data-field="add">—</div>
+                </div>
+                <div class="field">
+                    <label>Address 1 (ADD1)</label>
+                    <div class="value" id="fieldAdd1" contenteditable="true" data-field="add1">—</div>
+                </div>
+                <div class="field">
+                    <label>Address 2 (ADD2)</label>
+                    <div class="value" id="fieldAdd2" contenteditable="true" data-field="add2">—</div>
+                </div>
+                <div class="field">
+                    <label>City</label>
+                    <div class="value" id="fieldCity" contenteditable="true" data-field="city">—</div>
+                </div>
+                <div class="field">
+                    <label>Mobile</label>
+                    <div class="value" id="fieldMobile" contenteditable="true" data-field="mobile">—</div>
+                </div>
+                <div class="field">
+                    <label>Mobile 1</label>
+                    <div class="value" id="fieldMobile1" contenteditable="true" data-field="mobile1">—</div>
+                </div>
+            </div>
+
+            <div class="amount-row" style="margin-top: 18px;">
+                <div class="field">
+                    <label>DR (Debit)</label>
+                    <div class="value" id="fieldDR" contenteditable="true" data-field="dr">0</div>
+                </div>
+                <div class="field">
+                    <label>CR (Credit)</label>
+                    <div class="value" id="fieldCR" contenteditable="true" data-field="cr">0</div>
+                </div>
+            </div>
+
+            <!-- STATUS dropdown -->
+            <div class="status-row">
+                <label for="statusSelect">STATUS:</label>
+                <select id="statusSelect" class="status-select">
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                </select>
+                <button class="nav-btn btn-confirm" id="confirmBtn" style="padding: 10px 24px; font-size: 14px;">✓ Confirm</button>
+                <button class="nav-btn btn-reset" id="resetStatusBtn" style="padding: 10px 24px; font-size: 14px;">↺ Set Pending</button>
+            </div>
+        </div>
+
+        <!-- No data message -->
+        <div id="noDataMessage" style="text-align: center; padding: 60px 20px; color: #6b7f98; font-size: 16px;">
+            📂 Please load an Excel file using the "Load Excel" button above.
+        </div>
+
+        <!-- Navigation buttons -->
+        <div class="nav-buttons" id="navButtons" style="display: none;">
+            <button class="nav-btn btn-prev" id="prevBtn">← Previous</button>
+            <button class="nav-btn btn-next" id="nextBtn">Next →</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- State ----------
+        let tableData = [];          // array of row objects with status field
+        let currentIndex = 0;
+        let currentUser = null;
+        let currentFileName = '';
+
+        // DOM elements
+        const loginPage = document.getElementById('loginPage');
+        const mainPage = document.getElementById('mainPage');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginId = document.getElementById('loginId');
+        const loginPassword = document.getElementById('loginPassword');
+        const loginError = document.getElementById('loginError');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const saveAllBtn = document.getElementById('saveAllBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const recordBadge = document.getElementById('recordBadge');
+        const excelFileInput = document.getElementById('excelFileInput');
+
+        // Record card
+        const recordCard = document.getElementById('recordCard');
+        const noDataMessage = document.getElementById('noDataMessage');
+        const navButtons = document.getElementById('navButtons');
+        const recordSno = document.getElementById('recordSno');
+        const recordCode = document.getElementById('recordCode');
+        const recordStatusBadge = document.getElementById('recordStatusBadge');
+        const fieldName = document.getElementById('fieldName');
+        const fieldFI = document.getElementById('fieldFI');
+        const fieldFirm = document.getElementById('fieldFirm');
+        const fieldAdd = document.getElementById('fieldAdd');
+        const fieldAdd1 = document.getElementById('fieldAdd1');
+        const fieldAdd2 = document.getElementById('fieldAdd2');
+        const fieldCity = document.getElementById('fieldCity');
+        const fieldMobile = document.getElementById('fieldMobile');
+        const fieldMobile1 = document.getElementById('fieldMobile1');
+        const fieldDR = document.getElementById('fieldDR');
+        const fieldCR = document.getElementById('fieldCR');
+        const statusSelect = document.getElementById('statusSelect');
+
+        // Buttons
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const resetStatusBtn = document.getElementById('resetStatusBtn');
+
+        // Progress
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBarFill = document.getElementById('progressBarFill');
+        const progressText = document.getElementById('progressText');
+
+        // Login credentials
+        const validUsers = [
+            { id: 'admin', pass: 'admin123' },
+            { id: 'ta', pass: 'ta2024' },
+            { id: 'user', pass: 'user123' }
+        ];
+
+        // ---------- Helpers ----------
+        function showStatus(msg, isGood = true) {
+            statusMessage.textContent = msg;
+            statusMessage.style.display = 'block';
+            statusMessage.style.background = isGood ? '#e3f5e9' : '#fee9e7';
+            statusMessage.style.color = isGood ? '#2e5b3e' : '#b33a2e';
+            clearTimeout(window._statusTimer);
+            window._statusTimer = setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 4000);
+        }
+
+        function escapeHtml(text) {
+            if (text === undefined || text === null) return '';
+            return String(text).replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        // ---------- Render current record ----------
+        function renderCurrentRecord() {
+            if (!tableData.length) {
+                recordCard.style.display = 'none';
+                navButtons.style.display = 'none';
+                progressContainer.style.display = 'none';
+                noDataMessage.style.display = 'block';
+                return;
+            }
+
+            if (currentIndex < 0) currentIndex = 0;
+            if (currentIndex >= tableData.length) currentIndex = tableData.length - 1;
+
+            const row = tableData[currentIndex];
+            const total = tableData.length;
+            const confirmedCount = tableData.filter(r => r.status === 'Confirmed').length;
+
+            // Show elements
+            recordCard.style.display = 'block';
+            navButtons.style.display = 'flex';
+            progressContainer.style.display = 'flex';
+            noDataMessage.style.display = 'none';
+
+            // Header
+            recordSno.textContent = `#${row.sno}`;
+            recordCode.textContent = row.code;
+            const isConfirmed = row.status === 'Confirmed';
+            recordStatusBadge.textContent = isConfirmed ? '✅ Confirmed' : '⬜ Pending';
+            recordStatusBadge.className = `record-status ${isConfirmed ? 'verified' : 'pending'}`;
+
+            // Fields
+            fieldName.textContent = row.name || '—';
+            fieldFI.textContent = row.fi || '—';
+            fieldFirm.textContent = row.firm || '—';
+            fieldAdd.textContent = row.add || '—';
+            fieldAdd1.textContent = row.add1 || '—';
+            fieldAdd2.textContent = row.add2 || '—';
+            fieldCity.textContent = row.city || '—';
+            fieldMobile.textContent = row.mobile || '—';
+            fieldMobile1.textContent = row.mobile1 || '—';
+            fieldDR.textContent = row.dr !== undefined ? row.dr : 0;
+            fieldCR.textContent = row.cr !== undefined ? row.cr : 0;
+
+            // Status select
+            statusSelect.value = row.status || 'Pending';
+
+            // Confirm button state
+            confirmBtn.textContent = isConfirmed ? '✅ Confirmed' : '✓ Confirm';
+            confirmBtn.className = `nav-btn btn-confirm ${isConfirmed ? 'confirmed' : ''}`;
+
+            // Reset button state
+            resetStatusBtn.disabled = !isConfirmed;
+
+            // Navigation
+            prevBtn.disabled = (currentIndex === 0);
+            nextBtn.disabled = (currentIndex === total - 1);
+
+            // Progress
+            const pct = total > 0 ? (confirmedCount / total * 100) : 0;
+            progressBarFill.style.width = pct + '%';
+            progressText.textContent = `${confirmedCount} / ${total} confirmed`;
+
+            recordBadge.textContent = `📋 ${currentFileName || 'Excel data'}`;
+
+            // Re-attach edit listeners
+            document.querySelectorAll('.value[contenteditable="true"]').forEach(cell => {
+                cell.addEventListener('blur', function() {
+                    const field = this.dataset.field;
+                    if (!field) return;
+                    const row = tableData[currentIndex];
+                    if (!row) return;
+                    let newVal = this.innerText.trim();
+                    if (field === 'dr' || field === 'cr') {
+                        newVal = parseFloat(newVal) || 0;
+                    }
+                    row[field] = newVal;
+                });
+            });
+        }
+
+        // ---------- Navigation ----------
+        function goToIndex(newIndex) {
+            if (!tableData.length) return;
+            if (newIndex < 0) newIndex = 0;
+            if (newIndex >= tableData.length) newIndex = tableData.length - 1;
+            currentIndex = newIndex;
+            renderCurrentRecord();
+        }
+
+        function setStatus(status) {
+            if (!tableData.length) return;
+            const row = tableData[currentIndex];
+            row.status = status;
+            if (status === 'Confirmed') {
+                showStatus(`✅ Record ${row.code} (${row.name}) confirmed.`);
+            } else {
+                showStatus(`↺ Record ${row.code} set back to Pending.`, true);
+            }
+            renderCurrentRecord();
+        }
+
+        // ---------- Excel Loading ----------
+        function loadExcelFromArrayBuffer(buffer, fileName) {
+            try {
+                const workbook = XLSX.read(buffer, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+                if (jsonData.length < 2) {
+                    showStatus('Excel file has no data rows.', false);
+                    return;
+                }
+
+                const headers = jsonData[0].map(h => String(h).trim().toUpperCase());
+                const rows = jsonData.slice(1);
+
+                const colIndex = {};
+                headers.forEach((h, i) => {
+                    if (h === 'SNO') colIndex.sno = i;
+                    else if (h === 'CODE') colIndex.code = i;
+                    else if (h === 'NAME') colIndex.name = i;
+                    else if (h === 'FI') colIndex.fi = i;
+                    else if (h === 'FIRM') colIndex.firm = i;
+                    else if (h === 'ADD') colIndex.add = i;
+                    else if (h === 'ADD1') colIndex.add1 = i;
+                    else if (h === 'ADD2') colIndex.add2 = i;
+                    else if (h === 'CITY') colIndex.city = i;
+                    else if (h === 'MOBILE') colIndex.mobile = i;
+                    else if (h === 'MOBILE1') colIndex.mobile1 = i;
+                    else if (h === 'DR') colIndex.dr = i;
+                    else if (h === 'CR') colIndex.cr = i;
+                    else if (h === 'STATUS') colIndex.status = i;
+                });
+
+                if (colIndex.sno === undefined || colIndex.code === undefined) {
+                    showStatus('Excel must contain SNO and CODE columns.', false);
+                    return;
+                }
+
+                const parsedData = [];
+                for (let r of rows) {
+                    if (!r || r.length === 0 || r.every(cell => cell === '' || cell === null || cell === undefined)) continue;
+
+                    const getVal = (idx) => (idx !== undefined && r[idx] !== undefined && r[idx] !== null) ? String(r[idx]).trim() : '';
+                    const getNum = (idx) => {
+                        if (idx === undefined || r[idx] === undefined || r[idx] === null || r[idx] === '') return 0;
+                        const n = parseFloat(r[idx]);
+                        return isNaN(n) ? 0 : n;
+                    };
+
+                    const snoVal = parseInt(getVal(colIndex.sno));
+                    if (isNaN(snoVal)) continue;
+
+                    // Read status from excel if present, default to Pending
+                    let statusVal = getVal(colIndex.status);
+                    if (!statusVal || (statusVal !== 'Pending' && statusVal !== 'Confirmed')) {
+                        statusVal = 'Pending';
+                    }
+
+                    parsedData.push({
+                        sno: snoVal,
+                        code: getVal(colIndex.code),
+                        name: getVal(colIndex.name),
+                        fi: getVal(colIndex.fi),
+                        firm: getVal(colIndex.firm),
+                        add: getVal(colIndex.add),
+                        add1: getVal(colIndex.add1),
+                        add2: getVal(colIndex.add2),
+                        city: getVal(colIndex.city),
+                        mobile: getVal(colIndex.mobile),
+                        mobile1: getVal(colIndex.mobile1),
+                        dr: getNum(colIndex.dr),
+                        cr: getNum(colIndex.cr),
+                        status: statusVal
+                    });
+                }
+
+                if (parsedData.length === 0) {
+                    showStatus('No valid rows found in Excel.', false);
+                    return;
+                }
+
+                tableData = parsedData;
+                currentFileName = fileName;
+                currentIndex = 0;
+                renderCurrentRecord();
+                showStatus(`✅ Loaded ${tableData.length} records from "${fileName}".`);
+
+            } catch (err) {
+                console.error(err);
+                showStatus('❌ Error reading Excel: ' + err.message, false);
+            }
+        }
+
+        // ---------- Download updated Excel ----------
+        function downloadUpdatedExcel() {
+            if (!tableData.length) {
+                showStatus('No data to export. Load an Excel file first.', false);
+                return;
+            }
+
+            const headerRow = ['SNO','CODE','NAME','FI','FIRM','ADD','ADD1','ADD2','CITY','MOBILE','MOBILE1','DR','CR','STATUS'];
+            const dataRows = tableData.map(row => [
+                row.sno,
+                row.code,
+                row.name,
+                row.fi,
+                row.firm,
+                row.add,
+                row.add1,
+                row.add2,
+                row.city,
+                row.mobile,
+                row.mobile1,
+                row.dr,
+                row.cr,
+                row.status || 'Pending'
+            ]);
+
+            const wsData = [headerRow, ...dataRows];
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws, 'OUT');
+
+            let outName = 'updated_out.xlsx';
+            if (currentFileName) {
+                const base = currentFileName.replace(/\.[^.]+$/, '');
+                outName = base + '_status.xlsx';
+            }
+
+            XLSX.writeFile(wb, outName);
+            showStatus(`💾 Excel downloaded as "${outName}".`);
+        }
+
+        // ---------- Event Listeners ----------
+        loginBtn.addEventListener('click', () => {
+            const id = loginId.value.trim();
+            const pass = loginPassword.value;
+            const user = validUsers.find(u => u.id === id && u.pass === pass);
+            if (user) {
+                currentUser = user;
+                loginPage.classList.remove('active');
+                mainPage.classList.add('active');
+                loginError.classList.remove('show');
+                renderCurrentRecord();
+            } else {
+                loginError.classList.add('show');
+                loginPassword.value = '';
+            }
+        });
+
+        [loginId, loginPassword].forEach(inp => {
+            inp.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') loginBtn.click();
+            });
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            currentUser = null;
+            mainPage.classList.remove('active');
+            loginPage.classList.add('active');
+            loginPassword.value = '';
+            loginError.classList.remove('show');
+        });
+
+        prevBtn.addEventListener('click', () => goToIndex(currentIndex - 1));
+        nextBtn.addEventListener('click', () => goToIndex(currentIndex + 1));
+
+        confirmBtn.addEventListener('click', () => setStatus('Confirmed'));
+        resetStatusBtn.addEventListener('click', () => setStatus('Pending'));
+
+        statusSelect.addEventListener('change', function() {
+            const newStatus = this.value;
+            if (!tableData.length) return;
+            const row = tableData[currentIndex];
+            row.status = newStatus;
+            renderCurrentRecord();
+            showStatus(`Status set to "${newStatus}" for ${row.code}.`, true);
+        });
+
+        saveAllBtn.addEventListener('click', () => {
+            // Force update from contenteditable fields
+            document.querySelectorAll('.value[contenteditable="true"]').forEach(cell => {
+                const field = cell.dataset.field;
+                if (!field) return;
+                const row = tableData[currentIndex];
+                if (row) {
+                    let val = cell.innerText.trim();
+                    if (field === 'dr' || field === 'cr') val = parseFloat(val) || 0;
+                    row[field] = val;
+                }
+            });
+            // Also sync status from select
+            if (tableData.length) {
+                tableData[currentIndex].status = statusSelect.value;
+            }
+            downloadUpdatedExcel();
+        });
+
+        excelFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const buffer = ev.target.result;
+                loadExcelFromArrayBuffer(buffer, file.name);
+                excelFileInput.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Initial
+        renderCurrentRecord();
+    })();
+</script>
+</body>
+</html>
